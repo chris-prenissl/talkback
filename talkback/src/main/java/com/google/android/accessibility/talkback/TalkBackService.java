@@ -166,6 +166,7 @@ import com.google.android.accessibility.talkback.focusmanagement.interpreter.Scr
 import com.google.android.accessibility.talkback.focusmanagement.interpreter.TouchExplorationInterpreter;
 import com.google.android.accessibility.talkback.focusmanagement.record.AccessibilityFocusActionHistory;
 import com.google.android.accessibility.talkback.gesture.GestureController;
+import com.google.android.accessibility.talkback.remote.RemoteControl;
 import com.google.android.accessibility.talkback.gesture.GestureHistory;
 import com.google.android.accessibility.talkback.gesture.GestureShortcutMapping;
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionStorage;
@@ -583,6 +584,7 @@ public class TalkBackService extends AccessibilityServiceCompat
 
   /** Controller for speech feedback. */
   private SpeechControllerImpl speechController;
+  private @Nullable RemoteControl remoteControl;
 
   /** Controller for diagnostic overlay (developer mode). */
   private DiagnosticOverlayControllerImpl diagnosticOverlayController;
@@ -2610,6 +2612,11 @@ public class TalkBackService extends AccessibilityServiceCompat
           this, batteryMonitor, batteryMonitor.getFilter(), RECEIVER_EXPORTED);
     }
 
+    if (RemoteControl.isAllowedIn(this) && remoteControl == null) {
+      remoteControl = new RemoteControl(this, gestureController, speechController);
+      remoteControl.start();
+    }
+
     if (labelManager != null) {
       labelManager.onResume(/* context= */ this);
     }
@@ -2724,6 +2731,11 @@ public class TalkBackService extends AccessibilityServiceCompat
 
     prefs.unregisterOnSharedPreferenceChangeListener(sharedPreferenceChangeListener);
     prefs.unregisterOnSharedPreferenceChangeListener(analytics);
+
+    if (remoteControl != null) {
+      remoteControl.stop();
+      remoteControl = null;
+    }
 
     unregisterReceivers(batteryMonitor, volumeMonitor);
 
