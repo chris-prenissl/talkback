@@ -20,7 +20,9 @@ public final class RemoteControl {
       SpeechControllerImpl speechController) {
     this.service = service;
     this.speechController = speechController;
-    this.receiver = new RemoteControlReceiver(service, gestureController);
+    this.receiver =
+        new RemoteControlReceiver(
+            service, gestureController, new RemoteSpeechControl(speechController));
   }
 
   public static boolean isAllowedIn(Context context) {
