@@ -253,6 +253,8 @@ public class SpeechControllerImpl implements SpeechController {
   /** The speech volume adjustment (default is 1.0). */
   private float speechVolume = 1.0f;
 
+  private boolean isSpeechAudioMuted = false;
+
   /**
    * The TTS Id for an application, only used for retrieving a specific voice policy among sub
    * applications
@@ -530,6 +532,18 @@ public class SpeechControllerImpl implements SpeechController {
 
   public void setSpeechVolume(float speechVolume) {
     this.speechVolume = speechVolume;
+  }
+
+  public void setSpeechAudioMuted(boolean muted) {
+    this.isSpeechAudioMuted = muted;
+  }
+
+  public boolean isSpeechAudioMuted() {
+    return isSpeechAudioMuted;
+  }
+
+  private float effectiveSpeechVolume() {
+    return isSpeechAudioMuted ? 0f : speechVolume;
   }
 
   /**
@@ -1805,6 +1819,10 @@ public class SpeechControllerImpl implements SpeechController {
     return ttsOverlay;
   }
 
+  public boolean isOverlayEnabled() {
+    return ttsOverlay != null;
+  }
+
   /**
    * Returns {@code true} if speech should be silenced. Does not prevent haptic or auditory feedback
    * from occurring. The controller will run utterance completion actions immediately for silenced
@@ -1989,7 +2007,7 @@ public class SpeechControllerImpl implements SpeechController {
     // Utterance ID, stream, and volume override item params.
     params.put(Engine.KEY_PARAM_UTTERANCE_ID, feedbackItem.getUtteranceId());
     params.put(Engine.KEY_PARAM_STREAM, String.valueOf(DEFAULT_STREAM));
-    params.put(Engine.KEY_PARAM_VOLUME, String.valueOf(speechVolume));
+    params.put(Engine.KEY_PARAM_VOLUME, String.valueOf(effectiveSpeechVolume()));
     HashMap<String, Integer> customFlags = new HashMap<>();
 
     if (feedbackItem.hasFlag(FeedbackItem.FLAG_CHUNKING_APPLIED)) {
@@ -2061,7 +2079,7 @@ public class SpeechControllerImpl implements SpeechController {
         params,
         customFlags,
         DEFAULT_STREAM,
-        speechVolume,
+        effectiveSpeechVolume(),
         preventDeviceSleep,
         feedbackItem.shouldFlushGlobalTtsQueue(),
         eventId);
