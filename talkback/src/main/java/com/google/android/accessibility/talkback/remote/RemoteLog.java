@@ -2,6 +2,7 @@ package com.google.android.accessibility.talkback.remote;
 
 import android.util.Log;
 import androidx.annotation.Nullable;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -20,6 +21,16 @@ final class RemoteLog {
 
   static void speech(@Nullable CharSequence text) {
     emit("speech", "text", String.valueOf(text));
+  }
+
+  static void focus(AccessibilityNodeInfoCompat node) {
+    try {
+      JSONObject json = new JSONObject().put("event", "focus");
+      FocusedNodeJson.putInto(json, node, FocusedNodeJson.DEFAULT_ANCESTOR_DEPTH);
+      Log.i(TAG, json.toString());
+    } catch (JSONException e) {
+      Log.e(TAG, "Could not encode event focus", e);
+    }
   }
 
   private static void emit(String event, String key, String value) {

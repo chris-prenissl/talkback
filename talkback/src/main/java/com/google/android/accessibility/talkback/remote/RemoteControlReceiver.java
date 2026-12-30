@@ -18,14 +18,17 @@ final class RemoteControlReceiver extends BroadcastReceiver {
   private final Context serviceContext;
   private final GestureController gestureController;
   private final RemoteSpeechControl speechControl;
+  private final RemoteFocusQuery focusQuery;
 
   RemoteControlReceiver(
       Context serviceContext,
       GestureController gestureController,
-      RemoteSpeechControl speechControl) {
+      RemoteSpeechControl speechControl,
+      RemoteFocusQuery focusQuery) {
     this.serviceContext = serviceContext;
     this.gestureController = gestureController;
     this.speechControl = speechControl;
+    this.focusQuery = focusQuery;
   }
 
   @Override
@@ -34,27 +37,37 @@ final class RemoteControlReceiver extends BroadcastReceiver {
     if (RemoteSpeechControl.handles(command)) {
       String data = speechControl.perform(command);
       RemoteLog.commandPerformed(command);
-      reply(Activity.RESULT_OK, data);
+      replyIfBroadcast(Activity.RESULT_OK, data);
+      return;
+    }
+    if (RemoteFocusQuery.handles(command)) {
+      int ancestorDepth =
+          intent.getIntExtra(
+              RemoteFocusQuery.EXTRA_ANCESTOR_DEPTH, FocusedNodeJson.DEFAULT_ANCESTOR_DEPTH);
+      String data = focusQuery.describeFocusedNode(ancestorDepth);
+      RemoteLog.commandPerformed(command);
+      replyIfBroadcast(Activity.RESULT_OK, data);
       return;
     }
     String shortcut = RemoteCommands.shortcutFor(serviceContext, command);
     if (shortcut == null) {
       RemoteLog.commandRejected(command);
-      reply(RESULT_UNKNOWN_COMMAND, "unknown command, available: " + availableCommands());
+      replyIfBroadcast(RESULT_UNKNOWN_COMMAND, "unknown command, available: " + availableCommands());
       return;
     }
     gestureController.performAction(shortcut, EVENT_ID_UNTRACKED);
     RemoteLog.commandPerformed(command);
-    reply(Activity.RESULT_OK, "ok");
+    replyIfBroadcast(Activity.RESULT_OK, "ok");
   }
 
   private static List<String> availableCommands() {
     List<String> names = new ArrayList<>(RemoteCommands.names());
     names.addAll(RemoteSpeechControl.names());
+    names.add(RemoteFocusQuery.NAME);
     return names;
   }
 
-  private void reply(int code, String data) {
+  private void replyIfBroadcast(int code, String data) {
     if (isOrderedBroadcast()) {
       setResult(code, data, null);
     }

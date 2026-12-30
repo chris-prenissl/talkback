@@ -13,6 +13,7 @@ public final class RemoteControl {
   private final TalkBackService service;
   private final SpeechControllerImpl speechController;
   private final RemoteControlReceiver receiver;
+  private final FocusedNodeReporter focusedNodeReporter;
 
   public RemoteControl(
       TalkBackService service,
@@ -20,9 +21,13 @@ public final class RemoteControl {
       SpeechControllerImpl speechController) {
     this.service = service;
     this.speechController = speechController;
+    this.focusedNodeReporter = new FocusedNodeReporter();
     this.receiver =
         new RemoteControlReceiver(
-            service, gestureController, new RemoteSpeechControl(speechController));
+            service,
+            gestureController,
+            new RemoteSpeechControl(speechController),
+            new RemoteFocusQuery(service));
   }
 
   public static boolean isAllowedIn(Context context) {
@@ -38,10 +43,12 @@ public final class RemoteControl {
         null,
         ContextCompat.RECEIVER_EXPORTED);
     speechController.setSpeechListener(new SpokenTextReporter());
+    service.addEventListener(focusedNodeReporter);
   }
 
   public void stop() {
     service.unregisterReceiver(receiver);
     speechController.setSpeechListener(null);
+    service.postRemoveEventListener(focusedNodeReporter);
   }
 }
