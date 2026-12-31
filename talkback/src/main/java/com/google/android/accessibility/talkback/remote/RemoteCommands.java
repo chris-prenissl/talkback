@@ -9,6 +9,8 @@ import java.util.Map;
 import java.util.Set;
 
 final class RemoteCommands {
+  private static final String READ_FROM_TOP = "read_from_top";
+  private static final String READ_FROM_CURRENT = "read_from_current";
   private static final Map<String, Integer> SHORTCUT_RESOURCE_BY_COMMAND = new LinkedHashMap<>();
 
   static {
@@ -37,9 +39,9 @@ final class RemoteCommands {
     SHORTCUT_RESOURCE_BY_COMMAND.put("next_granularity", R.string.shortcut_value_next_granularity);
     SHORTCUT_RESOURCE_BY_COMMAND.put(
         "previous_granularity", R.string.shortcut_value_previous_granularity);
-    SHORTCUT_RESOURCE_BY_COMMAND.put("read_from_top", R.string.shortcut_value_read_from_top);
+    SHORTCUT_RESOURCE_BY_COMMAND.put(READ_FROM_TOP, R.string.shortcut_value_read_from_top);
     SHORTCUT_RESOURCE_BY_COMMAND.put(
-        "read_from_current", R.string.shortcut_value_read_from_current);
+        READ_FROM_CURRENT, R.string.shortcut_value_read_from_current);
   }
 
   private RemoteCommands() {}
@@ -47,6 +49,10 @@ final class RemoteCommands {
   static @Nullable String shortcutFor(Context context, @Nullable String command) {
     Integer resource = command == null ? null : SHORTCUT_RESOURCE_BY_COMMAND.get(command);
     return resource == null ? null : context.getString(resource);
+  }
+
+  static boolean startsContinuousReading(String command) {
+    return READ_FROM_TOP.equals(command) || READ_FROM_CURRENT.equals(command);
   }
 
   static Set<String> names() {

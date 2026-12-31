@@ -6,7 +6,9 @@ import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import com.google.android.accessibility.talkback.R;
 import com.google.android.accessibility.talkback.gesture.GestureController;
+import com.google.android.accessibility.utils.SharedPreferencesUtils;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -55,10 +57,21 @@ final class RemoteControlReceiver extends BroadcastReceiver {
       replyIfBroadcast(RESULT_UNKNOWN_COMMAND, "unknown command, available: " + availableCommands());
       return;
     }
+    if (RemoteCommands.startsContinuousReading(command)) {
+      skipContinuousReadingDialog();
+    }
     RemoteLog.commandStarted(command);
     boolean performed = gestureController.performAction(shortcut, EVENT_ID_UNTRACKED);
     RemoteLog.commandPerformed(command, performed);
     replyIfBroadcast(Activity.RESULT_OK, "performed=" + performed);
+  }
+
+  private void skipContinuousReadingDialog() {
+    SharedPreferencesUtils.putBooleanPref(
+        SharedPreferencesUtils.getSharedPreferences(serviceContext),
+        serviceContext.getResources(),
+        R.string.pref_show_continuous_reading_mode_dialog,
+        false);
   }
 
   private static List<String> availableCommands() {
