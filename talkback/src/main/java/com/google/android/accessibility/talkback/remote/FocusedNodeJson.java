@@ -44,7 +44,7 @@ final class FocusedNodeJson {
   @Nullable
   private static CharSequence visibleTextOf(AccessibilityNodeInfoCompat node) {
     CharSequence text = node.getText();
-    if (node.isPassword()) {
+    if (text != null && node.isPassword()) {
       return TextUtils.join("", Collections.nCopies(text.length(), PASSWORD_MASK));
     } else {
       return text;
