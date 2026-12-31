@@ -14,6 +14,7 @@ public final class RemoteControl {
   private final SpeechControllerImpl speechController;
   private final RemoteControlReceiver receiver;
   private final FocusedNodeReporter focusedNodeReporter;
+  private final CommandEffectReporter commandEffectReporter;
 
   public RemoteControl(
       TalkBackService service,
@@ -22,6 +23,7 @@ public final class RemoteControl {
     this.service = service;
     this.speechController = speechController;
     this.focusedNodeReporter = new FocusedNodeReporter();
+    this.commandEffectReporter = new CommandEffectReporter();
     this.receiver =
         new RemoteControlReceiver(
             service,
@@ -44,11 +46,13 @@ public final class RemoteControl {
         ContextCompat.RECEIVER_EXPORTED);
     speechController.setSpeechListener(new SpokenTextReporter());
     service.addEventListener(focusedNodeReporter);
+    service.addEventListener(commandEffectReporter);
   }
 
   public void stop() {
     service.unregisterReceiver(receiver);
     speechController.setSpeechListener(null);
     service.postRemoveEventListener(focusedNodeReporter);
+    service.postRemoveEventListener(commandEffectReporter);
   }
 }

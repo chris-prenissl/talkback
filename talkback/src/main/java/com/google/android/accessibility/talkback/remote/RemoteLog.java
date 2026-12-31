@@ -43,6 +43,30 @@ final class RemoteLog {
     }
   }
 
+  static void clicked() {
+    emit("clicked");
+  }
+
+  static void scrolled(int fromIndex, int toIndex, int itemCount) {
+    try {
+      JSONObject json = event("scrolled");
+      if (itemCount > 0 && fromIndex >= 0 && toIndex >= fromIndex) {
+        json.put("from", fromIndex).put("to", toIndex).put("count", itemCount);
+      }
+      log(json);
+    } catch (JSONException e) {
+      Log.e(TAG, "Could not encode event scrolled", e);
+    }
+  }
+
+  static void windowChanged(@Nullable CharSequence packageName, CharSequence title) {
+    try {
+      log(event("window").put("package", packageName).put("title", title.toString()));
+    } catch (JSONException e) {
+      Log.e(TAG, "Could not encode event window", e);
+    }
+  }
+
   static void focus(AccessibilityNodeInfoCompat node) {
     try {
       JSONObject json = event("focus");
@@ -50,6 +74,14 @@ final class RemoteLog {
       log(json);
     } catch (JSONException e) {
       Log.e(TAG, "Could not encode event focus", e);
+    }
+  }
+
+  private static void emit(String event) {
+    try {
+      log(event(event));
+    } catch (JSONException e) {
+      Log.e(TAG, "Could not encode event " + event, e);
     }
   }
 
