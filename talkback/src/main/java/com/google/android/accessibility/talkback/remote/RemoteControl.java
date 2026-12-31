@@ -29,7 +29,8 @@ public final class RemoteControl {
             service,
             gestureController,
             new RemoteSpeechControl(speechController),
-            new RemoteFocusQuery(service));
+            new RemoteFocusQuery(service),
+            new RemoteScreenQuery(service));
   }
 
   public static boolean isAllowedIn(Context context) {

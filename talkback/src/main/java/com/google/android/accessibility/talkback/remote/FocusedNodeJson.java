@@ -146,7 +146,7 @@ final class FocusedNodeJson {
     return ids;
   }
 
-  private static JSONArray boundsOf(AccessibilityNodeInfoCompat node) {
+  static JSONArray boundsOf(AccessibilityNodeInfoCompat node) {
     Rect bounds = new Rect();
     node.getBoundsInScreen(bounds);
     return new JSONArray().put(bounds.left).put(bounds.top).put(bounds.right).put(bounds.bottom);

@@ -21,16 +21,19 @@ final class RemoteControlReceiver extends BroadcastReceiver {
   private final GestureController gestureController;
   private final RemoteSpeechControl speechControl;
   private final RemoteFocusQuery focusQuery;
+  private final RemoteScreenQuery screenQuery;
 
   RemoteControlReceiver(
       Context serviceContext,
       GestureController gestureController,
       RemoteSpeechControl speechControl,
-      RemoteFocusQuery focusQuery) {
+      RemoteFocusQuery focusQuery,
+      RemoteScreenQuery screenQuery) {
     this.serviceContext = serviceContext;
     this.gestureController = gestureController;
     this.speechControl = speechControl;
     this.focusQuery = focusQuery;
+    this.screenQuery = screenQuery;
   }
 
   @Override
@@ -49,6 +52,10 @@ final class RemoteControlReceiver extends BroadcastReceiver {
           intent.getIntExtra(
               RemoteFocusQuery.EXTRA_ANCESTOR_DEPTH, FocusedNodeJson.DEFAULT_ANCESTOR_DEPTH);
       replyIfBroadcast(Activity.RESULT_OK, focusQuery.describeFocusedNode(ancestorDepth));
+      return;
+    }
+    if (RemoteScreenQuery.handles(command)) {
+      replyIfBroadcast(Activity.RESULT_OK, screenQuery.describeScreen());
       return;
     }
     String shortcut = RemoteCommands.shortcutFor(serviceContext, command);
@@ -78,6 +85,7 @@ final class RemoteControlReceiver extends BroadcastReceiver {
     List<String> names = new ArrayList<>(RemoteCommands.names());
     names.addAll(RemoteSpeechControl.names());
     names.add(RemoteFocusQuery.NAME);
+    names.add(RemoteScreenQuery.NAME);
     return names;
   }
 
