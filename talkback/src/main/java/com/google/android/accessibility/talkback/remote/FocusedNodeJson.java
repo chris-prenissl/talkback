@@ -17,7 +17,7 @@ import org.json.JSONObject;
 final class FocusedNodeJson {
   static final int DEFAULT_ANCESTOR_DEPTH = 1;
   private static final int MAX_TEXT_LENGTH = 300;
-  private static final int MAX_LABEL_DEPTH = 20;
+  private static final int MAX_DESCENDANT_TEXT_DEPTH = 20;
   private static final String PASSWORD_MASK = "*";
   private static final String FRAMEWORK_ID_PREFIX = "android:id/";
 
@@ -45,7 +45,7 @@ final class FocusedNodeJson {
     if (node.isCheckable()) {
       json.put("checked", node.getChecked());
     }
-    putText(json, "label", labelFromDescendants(node));
+    putText(json, "descendantText", descendantTextOf(node));
     putText(json, "liveRegion", liveRegionOf(node));
     putIfTrue(json, "selected", node.isSelected());
     putIfTrue(json, "accessibilityFocused", node.isAccessibilityFocused());
@@ -79,41 +79,42 @@ final class FocusedNodeJson {
   }
 
   @Nullable
-  private static CharSequence labelFromDescendants(AccessibilityNodeInfoCompat node) {
-    if (ownLabelOf(node) != null) {
+  private static CharSequence descendantTextOf(AccessibilityNodeInfoCompat node) {
+    if (!TextUtils.isEmpty(node.getContentDescription())) {
       return null;
     }
-    List<CharSequence> labels = new ArrayList<>();
-    collectLabels(node, labels, 0);
-    return TextUtils.join(", ", labels);
+    List<CharSequence> texts = new ArrayList<>();
+    collectDescendantTexts(node, texts, 0);
+    return TextUtils.join(", ", texts);
   }
 
-  private static void collectLabels(
-      AccessibilityNodeInfoCompat node, List<CharSequence> labels, int depth) {
-    if (depth >= MAX_LABEL_DEPTH) {
+  private static void collectDescendantTexts(
+      AccessibilityNodeInfoCompat node, List<CharSequence> texts, int depth) {
+    if (depth >= MAX_DESCENDANT_TEXT_DEPTH) {
       return;
     }
     for (int index = 0; index < node.getChildCount(); index++) {
       AccessibilityNodeInfoCompat child = node.getChild(index);
-      if (child == null
-          || !AccessibilityNodeInfoUtils.isVisible(child)
-          || AccessibilityNodeInfoUtils.shouldFocusNode(child)) {
+      if (!AccessibilityNodeInfoUtils.isVisible(child)
+              || AccessibilityNodeInfoUtils.shouldFocusNode(child)) {
         continue;
       }
-      CharSequence label = ownLabelOf(child);
-      if (label == null) {
-        collectLabels(child, labels, depth + 1);
-      } else {
-        labels.add(label);
+      CharSequence descriptionOrText = descriptionOrTextOf(child);
+      if (descriptionOrText != null) {
+        texts.add(descriptionOrText);
+      }
+      if (TextUtils.isEmpty(child.getContentDescription())) {
+        collectDescendantTexts(child, texts, depth + 1);
       }
     }
   }
 
   @Nullable
-  private static CharSequence ownLabelOf(AccessibilityNodeInfoCompat node) {
+  private static CharSequence descriptionOrTextOf(AccessibilityNodeInfoCompat node) {
     CharSequence description = node.getContentDescription();
-    CharSequence label = TextUtils.isEmpty(description) ? visibleTextOf(node) : description;
-    return TextUtils.isEmpty(label) ? null : label;
+    CharSequence descriptionOrText =
+        TextUtils.isEmpty(description) ? visibleTextOf(node) : description;
+    return TextUtils.isEmpty(descriptionOrText) ? null : descriptionOrText;
   }
 
   @Nullable
