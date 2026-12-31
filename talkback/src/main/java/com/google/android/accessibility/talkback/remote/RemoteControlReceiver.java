@@ -42,7 +42,7 @@ final class RemoteControlReceiver extends BroadcastReceiver {
     if (RemoteSpeechControl.handles(command)) {
       String data = speechControl.perform(command);
       if (!RemoteSpeechControl.isQuery(command)) {
-        RemoteLog.commandPerformed(command);
+        RemoteLog.commandFinished(command, true);
       }
       replyIfBroadcast(Activity.RESULT_OK, data);
       return;
@@ -69,7 +69,7 @@ final class RemoteControlReceiver extends BroadcastReceiver {
     }
     RemoteLog.commandStarted(command);
     boolean performed = gestureController.performAction(shortcut, EVENT_ID_UNTRACKED);
-    RemoteLog.commandPerformed(command, performed);
+    RemoteLog.commandFinished(command, performed);
     replyIfBroadcast(Activity.RESULT_OK, "performed=" + performed);
   }
 

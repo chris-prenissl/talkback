@@ -12,92 +12,65 @@ final class RemoteLog {
   private RemoteLog() {}
 
   static void commandStarted(String command) {
-    emit("started", "name", command);
+    emit("started", json -> json.put("name", command));
   }
 
-  static void commandPerformed(String command) {
-    emit("command", "name", command);
-  }
-
-  static void commandPerformed(String command, boolean performed) {
-    try {
-      log(event("command").put("name", command).put("performed", performed));
-    } catch (JSONException e) {
-      Log.e(TAG, "Could not encode event command", e);
-    }
+  static void commandFinished(String command, boolean performed) {
+    emit("command", json -> json.put("name", command).put("performed", performed));
   }
 
   static void commandRejected(@Nullable String command) {
-    emit("rejected", "name", String.valueOf(command));
+    emit("rejected", json -> json.put("name", String.valueOf(command)));
   }
 
   static void speech(@Nullable CharSequence text, boolean isHint) {
-    try {
-      JSONObject json = event("speech").put("text", String.valueOf(text));
-      if (isHint) {
-        json.put("hint", true);
-      }
-      log(json);
-    } catch (JSONException e) {
-      Log.e(TAG, "Could not encode event speech", e);
-    }
+    emit(
+        "speech",
+        json -> {
+          json.put("text", String.valueOf(text));
+          if (isHint) {
+            json.put("hint", true);
+          }
+        });
   }
 
   static void clicked() {
-    emit("clicked");
+    emit("clicked", json -> {});
   }
 
   static void scrolled(int fromIndex, int toIndex, int itemCount) {
-    try {
-      JSONObject json = event("scrolled");
-      if (itemCount > 0 && fromIndex >= 0 && toIndex >= fromIndex) {
-        json.put("from", fromIndex).put("to", toIndex).put("count", itemCount);
-      }
-      log(json);
-    } catch (JSONException e) {
-      Log.e(TAG, "Could not encode event scrolled", e);
-    }
+    boolean hasValidRange = itemCount > 0 && fromIndex >= 0 && toIndex >= fromIndex;
+    emit(
+        "scrolled",
+        json -> {
+          if (hasValidRange) {
+            json.put("from", fromIndex).put("to", toIndex).put("count", itemCount);
+          }
+        });
   }
 
   static void windowChanged(@Nullable CharSequence packageName, CharSequence title) {
-    try {
-      log(event("window").put("package", packageName).put("title", title.toString()));
-    } catch (JSONException e) {
-      Log.e(TAG, "Could not encode event window", e);
-    }
+    emit("window", json -> json.put("package", packageName).put("title", title.toString()));
   }
 
   static void focus(AccessibilityNodeInfoCompat node) {
-    try {
-      JSONObject json = event("focus");
-      FocusedNodeJson.putInto(json, node, FocusedNodeJson.DEFAULT_ANCESTOR_DEPTH);
-      log(json);
-    } catch (JSONException e) {
-      Log.e(TAG, "Could not encode event focus", e);
-    }
+    emit(
+        "focus",
+        json -> FocusedNodeJson.putInto(json, node, FocusedNodeJson.DEFAULT_ANCESTOR_DEPTH));
   }
 
-  private static void emit(String event) {
+  private static void emit(String event, EventFields fields) {
     try {
-      log(event(event));
+      JSONObject json = new JSONObject().put("event", event);
+      fields.putInto(json);
+      Log.i(TAG, json.toString());
     } catch (JSONException e) {
       Log.e(TAG, "Could not encode event " + event, e);
     }
   }
 
-  private static void emit(String event, String key, String value) {
-    try {
-      log(event(event).put(key, value));
-    } catch (JSONException e) {
-      Log.e(TAG, "Could not encode event " + event, e);
-    }
-  }
-
-  private static JSONObject event(String name) throws JSONException {
-    return new JSONObject().put("event", name);
-  }
-
-  private static void log(JSONObject json) {
-    Log.i(TAG, json.toString());
+  @FunctionalInterface
+  private interface EventFields {
+    void putInto(JSONObject json) throws JSONException;
   }
 }
