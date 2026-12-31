@@ -36,7 +36,9 @@ final class RemoteControlReceiver extends BroadcastReceiver {
     String command = intent.getStringExtra(EXTRA_COMMAND);
     if (RemoteSpeechControl.handles(command)) {
       String data = speechControl.perform(command);
-      RemoteLog.commandPerformed(command);
+      if (!RemoteSpeechControl.isQuery(command)) {
+        RemoteLog.commandPerformed(command);
+      }
       replyIfBroadcast(Activity.RESULT_OK, data);
       return;
     }
@@ -44,9 +46,7 @@ final class RemoteControlReceiver extends BroadcastReceiver {
       int ancestorDepth =
           intent.getIntExtra(
               RemoteFocusQuery.EXTRA_ANCESTOR_DEPTH, FocusedNodeJson.DEFAULT_ANCESTOR_DEPTH);
-      String data = focusQuery.describeFocusedNode(ancestorDepth);
-      RemoteLog.commandPerformed(command);
-      replyIfBroadcast(Activity.RESULT_OK, data);
+      replyIfBroadcast(Activity.RESULT_OK, focusQuery.describeFocusedNode(ancestorDepth));
       return;
     }
     String shortcut = RemoteCommands.shortcutFor(serviceContext, command);

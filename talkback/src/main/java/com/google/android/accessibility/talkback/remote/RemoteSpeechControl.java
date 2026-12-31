@@ -28,6 +28,10 @@ final class RemoteSpeechControl {
     return command != null && NAMES.contains(command);
   }
 
+  static boolean isQuery(String command) {
+    return STATE.equals(command);
+  }
+
   String perform(String command) {
     switch (command) {
       case MUTE:
