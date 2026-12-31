@@ -244,7 +244,7 @@ public class GestureController {
     };
   }
 
-  public void performAction(String action, EventId eventId) {
+  public boolean performAction(String action, EventId eventId) {
     Performance.getInstance().onPerformAction(eventId, action);
     TalkbackAction actionEvent = gestureShortcutMapping.getActionEvent(action);
     if (actionEvent != null) {
@@ -691,6 +691,7 @@ public class GestureController {
       // Show failure hint if perform action fail.
       pipeline.returnFeedback(eventId, Feedback.sound(R.raw.complete));
     }
+    return result;
   }
 
   public boolean isFingerprintGestureAssigned(int fingerprintGestureId) {
