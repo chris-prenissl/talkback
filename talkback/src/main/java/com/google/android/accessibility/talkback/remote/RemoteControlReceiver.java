@@ -55,9 +55,10 @@ final class RemoteControlReceiver extends BroadcastReceiver {
       replyIfBroadcast(RESULT_UNKNOWN_COMMAND, "unknown command, available: " + availableCommands());
       return;
     }
-    gestureController.performAction(shortcut, EVENT_ID_UNTRACKED);
-    RemoteLog.commandPerformed(command);
-    replyIfBroadcast(Activity.RESULT_OK, "ok");
+    RemoteLog.commandStarted(command);
+    boolean performed = gestureController.performAction(shortcut, EVENT_ID_UNTRACKED);
+    RemoteLog.commandPerformed(command, performed);
+    replyIfBroadcast(Activity.RESULT_OK, "performed=" + performed);
   }
 
   private static List<String> availableCommands() {

@@ -11,8 +11,20 @@ final class RemoteLog {
 
   private RemoteLog() {}
 
+  static void commandStarted(String command) {
+    emit("started", "name", command);
+  }
+
   static void commandPerformed(String command) {
     emit("command", "name", command);
+  }
+
+  static void commandPerformed(String command, boolean performed) {
+    try {
+      log(event("command").put("name", command).put("performed", performed));
+    } catch (JSONException e) {
+      Log.e(TAG, "Could not encode event command", e);
+    }
   }
 
   static void commandRejected(@Nullable String command) {
@@ -25,9 +37,9 @@ final class RemoteLog {
 
   static void focus(AccessibilityNodeInfoCompat node) {
     try {
-      JSONObject json = new JSONObject().put("event", "focus");
+      JSONObject json = event("focus");
       FocusedNodeJson.putInto(json, node, FocusedNodeJson.DEFAULT_ANCESTOR_DEPTH);
-      Log.i(TAG, json.toString());
+      log(json);
     } catch (JSONException e) {
       Log.e(TAG, "Could not encode event focus", e);
     }
@@ -35,9 +47,17 @@ final class RemoteLog {
 
   private static void emit(String event, String key, String value) {
     try {
-      Log.i(TAG, new JSONObject().put("event", event).put(key, value).toString());
+      log(event(event).put(key, value));
     } catch (JSONException e) {
       Log.e(TAG, "Could not encode event " + event, e);
     }
+  }
+
+  private static JSONObject event(String name) throws JSONException {
+    return new JSONObject().put("event", name);
+  }
+
+  private static void log(JSONObject json) {
+    Log.i(TAG, json.toString());
   }
 }
