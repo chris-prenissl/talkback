@@ -2,9 +2,14 @@ package com.google.android.accessibility.talkback.remote;
 
 import android.graphics.Rect;
 import android.text.TextUtils;
+import android.view.View;
 import androidx.annotation.Nullable;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
+import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils;
+import com.google.android.accessibility.utils.Filter;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -12,6 +17,7 @@ import org.json.JSONObject;
 final class FocusedNodeJson {
   static final int DEFAULT_ANCESTOR_DEPTH = 1;
   private static final int MAX_TEXT_LENGTH = 300;
+  private static final int MAX_LABEL_DEPTH = 20;
   private static final String PASSWORD_MASK = "*";
   private static final String FRAMEWORK_ID_PREFIX = "android:id/";
 
@@ -39,6 +45,75 @@ final class FocusedNodeJson {
     if (node.isCheckable()) {
       json.put("checked", node.getChecked());
     }
+    putText(json, "label", labelFromDescendants(node));
+    putText(json, "liveRegion", liveRegionOf(node));
+    putIfTrue(json, "selected", node.isSelected());
+    putIfTrue(json, "accessibilityFocused", node.isAccessibilityFocused());
+    putIfTrue(json, "clickableAncestor", hasClickableAncestor(node));
+    JSONArray actions = NodeActionNames.of(node);
+    if (actions.length() > 0) {
+      json.put("actions", actions);
+    }
+  }
+
+  private static void putIfTrue(JSONObject json, String key, boolean value) throws JSONException {
+    if (value) {
+      json.put(key, true);
+    }
+  }
+
+  private static boolean hasClickableAncestor(AccessibilityNodeInfoCompat node) {
+    return !AccessibilityNodeInfoUtils.isClickable(node)
+        && AccessibilityNodeInfoUtils.getMatchingAncestor(
+                node, Filter.node(AccessibilityNodeInfoUtils::isClickable))
+            != null;
+  }
+
+  @Nullable
+  private static String liveRegionOf(AccessibilityNodeInfoCompat node) {
+    return switch (node.getLiveRegion()) {
+      case View.ACCESSIBILITY_LIVE_REGION_POLITE -> "polite";
+      case View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE -> "assertive";
+      default -> null;
+    };
+  }
+
+  @Nullable
+  private static CharSequence labelFromDescendants(AccessibilityNodeInfoCompat node) {
+    if (ownLabelOf(node) != null) {
+      return null;
+    }
+    List<CharSequence> labels = new ArrayList<>();
+    collectLabels(node, labels, 0);
+    return TextUtils.join(", ", labels);
+  }
+
+  private static void collectLabels(
+      AccessibilityNodeInfoCompat node, List<CharSequence> labels, int depth) {
+    if (depth >= MAX_LABEL_DEPTH) {
+      return;
+    }
+    for (int index = 0; index < node.getChildCount(); index++) {
+      AccessibilityNodeInfoCompat child = node.getChild(index);
+      if (child == null
+          || !AccessibilityNodeInfoUtils.isVisible(child)
+          || AccessibilityNodeInfoUtils.shouldFocusNode(child)) {
+        continue;
+      }
+      CharSequence label = ownLabelOf(child);
+      if (label == null) {
+        collectLabels(child, labels, depth + 1);
+      } else {
+        labels.add(label);
+      }
+    }
+  }
+
+  @Nullable
+  private static CharSequence ownLabelOf(AccessibilityNodeInfoCompat node) {
+    CharSequence description = node.getContentDescription();
+    CharSequence label = TextUtils.isEmpty(description) ? visibleTextOf(node) : description;
+    return TextUtils.isEmpty(label) ? null : label;
   }
 
   @Nullable
