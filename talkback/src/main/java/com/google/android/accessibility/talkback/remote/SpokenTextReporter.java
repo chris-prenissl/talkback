@@ -9,7 +9,8 @@ final class SpokenTextReporter implements SpeechController.SpeechControllerListe
 
   @Override
   public void onUtteranceStarted(FeedbackItem utterance) {
-    RemoteLog.speech(utterance.getAggregateText());
+    RemoteLog.speech(
+        utterance.getAggregateText(), utterance.hasFlag(FeedbackItem.FLAG_USAGE_HINT));
   }
 
   @Override

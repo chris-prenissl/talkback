@@ -31,8 +31,16 @@ final class RemoteLog {
     emit("rejected", "name", String.valueOf(command));
   }
 
-  static void speech(@Nullable CharSequence text) {
-    emit("speech", "text", String.valueOf(text));
+  static void speech(@Nullable CharSequence text, boolean isHint) {
+    try {
+      JSONObject json = event("speech").put("text", String.valueOf(text));
+      if (isHint) {
+        json.put("hint", true);
+      }
+      log(json);
+    } catch (JSONException e) {
+      Log.e(TAG, "Could not encode event speech", e);
+    }
   }
 
   static void focus(AccessibilityNodeInfoCompat node) {

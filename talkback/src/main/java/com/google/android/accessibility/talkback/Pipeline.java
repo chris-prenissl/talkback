@@ -41,6 +41,7 @@ import com.google.android.accessibility.utils.Performance.EventIdAnd;
 import com.google.android.accessibility.utils.SharedPreferencesUtils;
 import com.google.android.accessibility.utils.WeakReferenceHandler;
 import com.google.android.accessibility.utils.output.SpeechCacheManager.LoadSpeechResultNotifier;
+import com.google.android.accessibility.utils.output.FeedbackItem;
 import com.google.android.accessibility.utils.output.SpeechController;
 import com.google.android.accessibility.utils.output.SpeechController.SpeakOptions;
 import com.google.android.accessibility.utils.output.SpeechController.UtteranceCompleteRunnable;
@@ -388,7 +389,7 @@ public class Pipeline implements AccessibilityEventListener, AccessibilityEventI
                                   hintTTSOutput,
                                   SpeechController.SpeakOptions.create()
                                       .setQueueMode(SpeechController.QUEUE_MODE_QUEUE)
-                                      .setFlags(hintFlags)
+                                      .setFlags(hintFlags | FeedbackItem.FLAG_USAGE_HINT)
                                       .setUtteranceGroup(SpeechController.UTTERANCE_GROUP_DEFAULT))
                               .build()));
                 });
